@@ -1,0 +1,21 @@
+# Секреты — никогда в git
+.env
+.env.*
+!.env.example
+keys.txt
+
+# Зависимости
+node_modules/
+
+# Логи
+*.log
+
+# Файлы ОС и редакторов
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Личные локальные настройки агентов
+.claude/settings.local.json
+opencode/settings.local.json

@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f7fd">
+  <title>Учёт расходов</title>
+  <style>
+    :root {
+      --text: #0f172a;
+      --text-soft: #475569;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #4f46e5;
+      --surface: #ffffff;
+      --focus-ring: rgba(37, 99, 235, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      line-height: 1.5;
+      background:
+        radial-gradient(1100px 520px at 8% -12%, #e0eaff 0%, rgba(224, 234, 255, 0) 62%),
+        radial-gradient(900px 480px at 108% -4%, #ede9fe 0%, rgba(237, 233, 254, 0) 58%),
+        linear-gradient(180deg, #f4f7fd 0%, #f6f8fb 100%);
+      background-attachment: fixed;
+      padding: clamp(16px, 4vw, 44px) clamp(12px, 3vw, 24px);
+      padding-bottom: max(clamp(16px, 4vw, 44px), env(safe-area-inset-bottom));
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: var(--surface);
+      padding: clamp(18px, 4vw, 38px);
+      border-radius: 24px;
+      box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 18px 50px -12px rgba(30, 64, 175, 0.18);
+    }
+
+    h1 {
+      margin: 0 0 clamp(16px, 3vw, 24px);
+      font-size: clamp(24px, 4.5vw, 32px);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    /* ---------- Месячный итог ---------- */
+
+    .month-total {
+      position: relative;
+      overflow: hidden;
+      margin: 0 0 clamp(18px, 3.5vw, 28px);
+      padding: clamp(18px, 3.5vw, 28px);
+      border-radius: 22px;
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #6366f1 100%);
+      color: #ffffff;
+      box-shadow: 0 16px 36px -12px rgba(37, 99, 235, 0.6);
+    }
+
+    .month-total::before,
+    .month-total::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .month-total::before {
+      width: 240px;
+      height: 240px;
+      top: -130px;
+      right: -70px;
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    .month-total::after {
+      width: 150px;
+      height: 150px;
+      bottom: -90px;
+      right: 100px;
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .month-total > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .month-total-label {
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: rgba(255, 255, 255, 0.84);
+    }
+
+    .month-total-value {
+      margin-top: 4px;
+      font-size: clamp(38px, 9vw, 56px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .category-totals {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: clamp(14px, 2.5vw, 20px);
+      padding-top: clamp(14px, 2.5vw, 20px);
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .cat-total-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .cat-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex: none;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+    }
+
+    .dot-food { background: #4ade80; }
+    .dot-transport { background: #60a5fa; }
+    .dot-home { background: #fbbf24; }
+    .dot-comm { background: #c084fc; }
+    .dot-other { background: #cbd5e1; }
+
+    .cat-total-name {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.9);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-total-value {
+      margin-left: auto;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- Форма ---------- */
+
+    .form {
+      display: grid;
+      grid-template-columns: 110px 150px 140px minmax(0, 1fr) auto;
+      gap: 12px 10px;
+      align-items: end;
+    }
+
+    .field {
+      min-width: 0;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-soft);
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select {
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 13px;
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 1.3;
+      color: var(--text);
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    select {
+      cursor: pointer;
+    }
+
+    input::placeholder {
+      color: #94a3b8;
+      opacity: 1;
+    }
+
+    @media (hover: hover) {
+      input[type="text"]:hover,
+      input[type="date"]:hover,
+      select:hover {
+        border-color: #cbd5e1;
+      }
+    }
+
+    input[type="text"]:focus,
+    input[type="date"]:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--focus-ring);
+    }
+
+    .add-btn {
+      min-height: 48px;
+      padding: 0 22px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 10px 20px -8px rgba(220, 38, 38, 0.65);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @media (hover: hover) {
+      .add-btn:hover {
+        filter: brightness(1.07);
+      }
+    }
+
+    .add-btn:active {
+      transform: translateY(1px) scale(0.99);
+      box-shadow: 0 5px 12px -6px rgba(220, 38, 38, 0.55);
+    }
+
+    .add-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 4px var(--focus-ring), 0 10px 20px -8px rgba(220, 38, 38, 0.65);
+    }
+
+    .hint {
+      margin: 14px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .save-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 8px 0 0;
+      min-height: 18px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .save-status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex: none;
+    }
+
+    .save-status:empty::before {
+      display: none;
+    }
+
+    .save-status.ok {
+      color: #059669;
+    }
+
+    .save-status.warn {
+      color: #b45309;
+    }
+
+    /* ---------- Список расходов ---------- */
+
+    .expenses {
+      margin-top: clamp(20px, 4vw, 28px);
+      padding-top: clamp(18px, 3vw, 24px);
+      border-top: 1px solid var(--border);
+    }
+
+    .expenses-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-bottom: 12px;
+    }
+
+    .expenses-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .total {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      font-size: 13.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .total strong {
+      color: var(--text);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-state {
+      margin: 0;
+      padding: 26px 16px;
+      border: 1.5px dashed #dbe2ec;
+      border-radius: 14px;
+      background: #fafcff;
+      text-align: center;
+    }
+
+    .empty-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+
+    .empty-text {
+      margin-top: 2px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .expense-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .expense-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid #edf1f7;
+      border-radius: 14px;
+      background: #fbfcfe;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    @media (hover: hover) {
+      .expense-list li:hover {
+        background: #f5f9ff;
+        border-color: #dbeafe;
+      }
+    }
+
+    .expense-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .expense-amount {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .expense-delete {
+      flex: none;
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      color: #94a3b8;
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: color 0.15s ease, background-color 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @media (hover: hover) {
+      .expense-delete:hover {
+        color: #dc2626;
+        background: #fee2e2;
+      }
+    }
+
+    .expense-delete:active {
+      color: #b91c1c;
+      background: #fecaca;
+    }
+
+    .expense-delete:focus-visible {
+      outline: none;
+      color: #dc2626;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .expense-delete svg {
+      display: block;
+    }
+
+    .expense-details {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      margin-top: 4px;
+    }
+
+    .category-badge {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.6;
+      white-space: nowrap;
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .category-badge.cat-food { background: #dcfce7; color: #166534; }
+    .category-badge.cat-transport { background: #dbeafe; color: #1e40af; }
+    .category-badge.cat-home { background: #fef3c7; color: #92400e; }
+    .category-badge.cat-comm { background: #ede9fe; color: #5b21b6; }
+    .category-badge.cat-other { background: #f1f5f9; color: #475569; }
+
+    .expense-comment {
+      font-size: 14px;
+      line-height: 1.35;
+      color: #4b5563;
+      word-break: break-word;
+    }
+
+    .expense-comment.empty {
+      color: #94a3b8;
+      font-style: italic;
+    }
+
+    .expense-meta {
+      flex: none;
+      padding-top: 2px;
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- Адаптив ---------- */
+
+    @media (max-width: 740px) {
+      .form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .form .add-btn {
+        grid-column: 1 / -1;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .container {
+        border-radius: 20px;
+        padding: 16px;
+      }
+
+      .month-total {
+        border-radius: 18px;
+        padding: 16px;
+      }
+
+      .category-totals {
+        gap: 6px;
+      }
+
+      .cat-total-row {
+        gap: 6px;
+        padding: 7px 8px;
+      }
+
+      .cat-total-name {
+        font-size: 12px;
+      }
+
+      .cat-total-value {
+        font-size: 12.5px;
+      }
+
+      .form {
+        grid-template-columns: 1fr;
+      }
+
+      .expense-list li {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+      }
+
+      .expense-main {
+        flex: 1 1 calc(100% - 46px);
+      }
+
+      .expense-meta {
+        order: 3;
+        flex: 1 1 100%;
+        padding-top: 0;
+        font-size: 12px;
+      }
+
+      .expense-delete {
+        order: 2;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Учёт расходов</h1>
+
+    <section class="month-total" aria-live="polite">
+      <div class="month-total-label" id="monthLabel">Итого за текущий месяц</div>
+      <div class="month-total-value" id="monthTotal">0 ₽</div>
+      <div class="category-totals" id="categoryTotals"></div>
+    </section>
+
+    <form class="form" id="expenseForm" novalidate>
+      <div class="field field-amount">
+        <label for="amount">Сумма</label>
+        <input type="text" id="amount" inputmode="decimal" placeholder="0.00" autocomplete="off">
+      </div>
+      <div class="field field-date">
+        <label for="date">Дата</label>
+        <input type="date" id="date">
+      </div>
+      <div class="field field-category">
+        <label for="category">Категория</label>
+        <select id="category">
+          <option value="Еда">Еда</option>
+          <option value="Транспорт">Транспорт</option>
+          <option value="Дом">Дом</option>
+          <option value="Связь">Связь</option>
+          <option value="Другое">Другое</option>
+        </select>
+      </div>
+      <div class="field field-comment">
+        <label for="comment">Комментарий</label>
+        <input type="text" id="comment" placeholder="Например: обед" maxlength="200" autocomplete="off">
+      </div>
+      <button type="submit" class="add-btn" id="addBtn">Добавить</button>
+    </form>
+
+    <p class="hint">Введите сумму и нажмите «Добавить». Новые записи появляются сверху.</p>
+    <p class="save-status" id="saveStatus" aria-live="polite"></p>
+
+    <section class="expenses" id="expensesSection" aria-labelledby="expensesTitle">
+      <div class="expenses-header">
+        <h2 id="expensesTitle">Расходы</h2>
+        <div class="total">Всего: <strong id="total">0 ₽</strong></div>
+      </div>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-title">Пока нет записей</div>
+        <div class="empty-text">Добавьте первый расход — он появится здесь.</div>
+      </div>
+      <ul class="expense-list" id="expenseList" aria-live="polite"></ul>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'raskhody_expenses_v1';
+      const HASH_PREFIX = '#data=';
+      const NAME_PREFIX = 'raskhody:';
+
+      const CATEGORIES = ['Еда', 'Транспорт', 'Дом', 'Связь', 'Другое'];
+      const CATEGORY_CLASS = {
+        'Еда': 'cat-food',
+        'Транспорт': 'cat-transport',
+        'Дом': 'cat-home',
+        'Связь': 'cat-comm',
+        'Другое': 'cat-other'
+      };
+      const CATEGORY_DOT = {
+        'Еда': 'dot-food',
+        'Транспорт': 'dot-transport',
+        'Дом': 'dot-home',
+        'Связь': 'dot-comm',
+        'Другое': 'dot-other'
+      };
+
+      const form = document.getElementById('expenseForm');
+      const amountInput = document.getElementById('amount');
+      const dateInput = document.getElementById('date');
+      const categoryInput = document.getElementById('category');
+      const commentInput = document.getElementById('comment');
+      const expenseList = document.getElementById('expenseList');
+      const totalEl = document.getElementById('total');
+      const emptyState = document.getElementById('emptyState');
+      const saveStatus = document.getElementById('saveStatus');
+      const monthLabel = document.getElementById('monthLabel');
+      const monthTotal = document.getElementById('monthTotal');
+      const categoryTotals = document.getElementById('categoryTotals');
+
+      // ---------- Упаковка данных ----------
+      // Формат: { updatedAt: <число>, items: [{ amount, comment, category, time }] }
+      // Старый формат (просто массив) тоже читается.
+
+      // Разбирает сумму из числа или строки: "150,5", "1 200.50",
+      // "1.200,50", "2 500 ₽". Одиночная запятая или точка — десятичный
+      // разделитель (как раньше), повторяющиеся — разделители тысяч.
+      function parseAmountNumber(raw) {
+        if (typeof raw === 'number') return Number.isFinite(raw) ? raw : NaN;
+        if (typeof raw !== 'string') return NaN;
+
+        let text = raw.replace(/\s+/g, '');
+        // Обозначение валюты допускаем только по краям
+        text = text.replace(/^(?:₽|руб\.?|rub)/i, '');
+        text = text.replace(/(?:₽|руб\.?|rub)$/i, '');
+
+        if (!text || !/^[0-9.,]+$/.test(text)) return NaN;
+
+        const hasComma = text.indexOf(',') !== -1;
+        const hasDot = text.indexOf('.') !== -1;
+        let normalized;
+
+        if (hasComma && hasDot) {
+          // Десятичный разделитель — тот, что правее; второй — тысячи
+          const decimalSep = text.lastIndexOf(',') > text.lastIndexOf('.') ? ',' : '.';
+          const thousandsSep = decimalSep === ',' ? '.' : ',';
+          const parts = text.split(decimalSep);
+          if (parts.length !== 2) return NaN;
+
+          const integerRaw = parts[0];
+          const fraction = parts[1];
+          if (!/^\d+$/.test(fraction)) return NaN;
+
+          let integer;
+          if (integerRaw.indexOf(thousandsSep) !== -1) {
+            const groups = integerRaw.split(thousandsSep);
+            if (!/^\d{1,3}$/.test(groups[0])) return NaN;
+            for (let i = 1; i < groups.length; i++) {
+              if (!/^\d{3}$/.test(groups[i])) return NaN;
+            }
+            integer = groups.join('');
+          } else {
+            if (!/^\d*$/.test(integerRaw)) return NaN;
+            integer = integerRaw || '0';
+          }
+
+          normalized = integer + '.' + fraction;
+        } else {
+          const sep = hasComma ? ',' : (hasDot ? '.' : '');
+          if (!sep) {
+            if (!/^\d+$/.test(text)) return NaN;
+            normalized = text;
+          } else {
+            const groups = text.split(sep);
+            if (groups.length === 2) {
+              // Одиночный разделитель — десятичный: "150,5", "5.", ".5"
+              if (!/^\d*$/.test(groups[0]) || !/^\d*$/.test(groups[1])) return NaN;
+              if (groups[0] === '' && groups[1] === '') return NaN;
+              normalized = (groups[0] || '0') + '.' + (groups[1] || '0');
+            } else {
+              // Несколько разделителей — только корректные группы тысяч
+              if (!/^\d{1,3}$/.test(groups[0])) return NaN;
+              for (let i = 1; i < groups.length; i++) {
+                if (!/^\d{3}$/.test(groups[i])) return NaN;
+              }
+              normalized = groups.join('');
+            }
+          }
+        }
+
+        const num = Number(normalized);
+        return Number.isFinite(num) ? num : NaN;
+      }
+
+      // Переводит сумму в целые копейки, чтобы не терять точность при сложении
+      // и не зависеть от двоичных ошибок округления.
+      function toCents(value) {
+        const num = parseAmountNumber(value);
+        if (!Number.isFinite(num)) return null;
+
+        const abs = Math.abs(num);
+        const shifted = Number(abs + 'e2');
+        const cents = Number.isFinite(shifted) ? Math.round(shifted) : Math.round(abs * 100);
+        if (!Number.isFinite(cents)) return null;
+
+        return num < 0 ? -cents : cents;
+      }
+
+      function normalizeItems(list) {
+        if (!Array.isArray(list)) return [];
+
+        const result = [];
+        for (let i = 0; i < list.length; i++) {
+          const item = list[i];
+          if (!item || typeof item !== 'object') continue;
+
+          const cents = toCents(item.amount);
+          if (cents === null || cents <= 0) continue;
+
+          const timeValue = item.time ? new Date(item.time) : new Date();
+          const time = isNaN(timeValue.getTime()) ? new Date() : timeValue;
+          const comment = typeof item.comment === 'string' ? item.comment : '';
+          const category = CATEGORIES.indexOf(item.category) !== -1 ? item.category : 'Другое';
+
+          result.push({ amount: cents / 100, comment: comment, category: category, time: time });
+        }
+        return result;
+      }
+
+      function parsePack(raw) {
+        if (!raw) return null;
+        try {
+          const parsed = JSON.parse(raw);
+
+          if (Array.isArray(parsed)) {
+            return { updatedAt: 0, items: normalizeItems(parsed) };
+          }
+
+          if (parsed && typeof parsed === 'object' && Array.isArray(parsed.items)) {
+            const updatedAt = typeof parsed.updatedAt === 'number' && isFinite(parsed.updatedAt)
+              ? parsed.updatedAt
+              : 0;
+            return { updatedAt: updatedAt, items: normalizeItems(parsed.items) };
+          }
+        } catch (e) {
+          // повреждённые данные игнорируем
+        }
+        return null;
+      }
+
+      function encodePack(packStr) {
+        // URL-безопасный base64 от UTF-8
+        return btoa(unescape(encodeURIComponent(packStr)))
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_')
+          .replace(/=+$/g, '');
+      }
+
+      function decodePack(encoded) {
+        let base64 = String(encoded).replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) base64 += '=';
+        return decodeURIComponent(escape(atob(base64)));
+      }
+
+      // ---------- Чтение из трёх мест ----------
+
+      function readLocal() {
+        try {
+          return parsePack(window.localStorage.getItem(STORAGE_KEY));
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function readHash() {
+        try {
+          const hash = String(window.location.hash || '');
+          if (hash.indexOf(HASH_PREFIX) !== 0) return null;
+          return parsePack(decodePack(hash.slice(HASH_PREFIX.length)));
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function readWindowName() {
+        try {
+          const name = String(window.name || '');
+          if (name.indexOf(NAME_PREFIX) !== 0) return null;
+          return parsePack(decodePack(name.slice(NAME_PREFIX.length)));
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function loadExpenses() {
+        const candidates = [readLocal(), readHash(), readWindowName()].filter(Boolean);
+        if (candidates.length === 0) return [];
+
+        // Берём самую свежую непустую копию: пустая более свежая копия
+        // не должна затирать данные из ссылки #data= или резервной копии.
+        candidates.sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+        for (let i = 0; i < candidates.length; i++) {
+          if (candidates[i].items.length > 0) return candidates[i].items;
+        }
+        return [];
+      }
+
+      // ---------- Запись во все доступные места ----------
+
+      function persist() {
+        const items = expenses.map(function (item) {
+          return {
+            amount: item.amount,
+            comment: item.comment,
+            category: item.category,
+            time: (item.time instanceof Date ? item.time : new Date(item.time)).toISOString()
+          };
+        });
+        const packStr = JSON.stringify({ updatedAt: Date.now(), items: items });
+        const encoded = encodePack(packStr);
+
+        const result = { local: false, hash: false, name: false };
+
+        // 1) localStorage — основное хранилище
+        try {
+          window.localStorage.setItem(STORAGE_KEY, packStr);
+          result.local = window.localStorage.getItem(STORAGE_KEY) === packStr;
+        } catch (e) {
+          result.local = false;
+        }
+
+        // 2) window.name — переживает перезагрузку вкладки, даже если хранилище заблокировано
+        try {
+          window.name = NAME_PREFIX + encoded;
+          result.name = window.name === NAME_PREFIX + encoded;
+        } catch (e) {
+          result.name = false;
+        }
+
+        // 3) Хвост адреса (#data=...) — страховка для file://, где localStorage может не работать
+        if (expenses.length > 0 || String(window.location.hash || '').indexOf(HASH_PREFIX) === 0) {
+          try {
+            const newHash = HASH_PREFIX + encoded;
+            if (window.location.hash !== newHash) {
+              try {
+                window.history.replaceState(null, '', newHash);
+              } catch (e) {
+                window.location.hash = newHash;
+              }
+            }
+            result.hash = String(window.location.hash || '') === newHash;
+          } catch (e) {
+            result.hash = false;
+          }
+        }
+
+        updateSaveStatus(result);
+        return result.local || result.hash || result.name;
+      }
+
+      function updateSaveStatus(result) {
+        if (!saveStatus) return;
+
+        if (result.local) {
+          saveStatus.textContent = 'Сохранено: ' + expenses.length + ' ' + plural(expenses.length, 'запись', 'записи', 'записей') + '.';
+          saveStatus.className = 'save-status ok';
+          return;
+        }
+
+        if (result.hash || result.name) {
+          saveStatus.textContent = 'Сохранено в этой вкладке (не закрывайте её).';
+          saveStatus.className = 'save-status ok';
+          return;
+        }
+
+        saveStatus.textContent = 'Не удалось сохранить: браузер блокирует хранилище. Откройте файл в Chrome или Edge.';
+        saveStatus.className = 'save-status warn';
+      }
+
+      function plural(n, one, few, many) {
+        const mod10 = n % 10;
+        const mod100 = n % 100;
+        if (mod10 === 1 && mod100 !== 11) return one;
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+        return many;
+      }
+
+      // ---------- Отрисовка ----------
+
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function formatCents(cents) {
+        // Форматируем целые копейки вручную: разряды разделяем неразрывными
+        // пробелами, дробную часть — запятой.
+        const value = Math.round(Number(cents)) || 0;
+        const sign = value < 0 ? '-' : '';
+        const abs = Math.abs(value);
+
+        const integerPart = String(Math.floor(abs / 100))
+          .replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+        const fractionPart = pad2(abs % 100).replace(/0+$/, '');
+
+        return sign + integerPart + (fractionPart ? ',' + fractionPart : '') + '\u00A0₽';
+      }
+
+      function formatAmount(value) {
+        const cents = toCents(value);
+        return formatCents(cents === null ? 0 : cents);
+      }
+
+      function formatDate(date) {
+        const d = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
+        return pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + '.' + d.getFullYear();
+      }
+
+      function formatTime(date) {
+        const d = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
+        return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+      }
+
+      function toDateInputValue(date) {
+        return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+      }
+
+      function dateFromInput(value, reference) {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
+        if (!match) return null;
+
+        const year = parseInt(match[1], 10);
+        const month = parseInt(match[2], 10) - 1;
+        const day = parseInt(match[3], 10);
+
+        const d = new Date(
+          year, month, day,
+          reference.getHours(), reference.getMinutes(), reference.getSeconds(), reference.getMilliseconds()
+        );
+
+        // Отсеиваем несуществующие даты вроде 31.02
+        if (d.getFullYear() !== year || d.getMonth() !== month || d.getDate() !== day) return null;
+        return d;
+      }
+
+      function render() {
+        expenseList.innerHTML = '';
+        emptyState.style.display = expenses.length === 0 ? 'block' : 'none';
+
+        // Новые расходы сверху
+        for (let i = expenses.length - 1; i >= 0; i--) {
+          const item = expenses[i];
+
+          const li = document.createElement('li');
+
+          const main = document.createElement('div');
+          main.className = 'expense-main';
+
+          const amountEl = document.createElement('div');
+          amountEl.className = 'expense-amount';
+          amountEl.textContent = formatAmount(item.amount);
+
+          const detailsEl = document.createElement('div');
+          detailsEl.className = 'expense-details';
+
+          const categoryEl = document.createElement('span');
+          categoryEl.className = 'category-badge ' + (CATEGORY_CLASS[item.category] || 'cat-other');
+          categoryEl.textContent = item.category;
+
+          const commentEl = document.createElement('span');
+          commentEl.className = 'expense-comment' + (item.comment ? '' : ' empty');
+          commentEl.textContent = item.comment || 'Без комментария';
+
+          detailsEl.appendChild(categoryEl);
+          detailsEl.appendChild(commentEl);
+
+          main.appendChild(amountEl);
+          main.appendChild(detailsEl);
+
+          const meta = document.createElement('div');
+          meta.className = 'expense-meta';
+          meta.textContent = formatDate(item.time) + ', ' + formatTime(item.time);
+
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.className = 'expense-delete';
+          deleteBtn.title = 'Удалить запись';
+          deleteBtn.setAttribute(
+            'aria-label',
+            'Удалить запись: ' + formatAmount(item.amount) + (item.comment ? ', ' + item.comment : '')
+          );
+          deleteBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>';
+
+          deleteBtn.addEventListener('click', function () {
+            expenses.splice(i, 1);
+            persist();
+            render();
+          });
+
+          li.appendChild(main);
+          li.appendChild(meta);
+          li.appendChild(deleteBtn);
+          expenseList.appendChild(li);
+        }
+
+        let totalCents = 0;
+        expenses.forEach(function (item) {
+          const cents = toCents(item.amount);
+          if (cents !== null) totalCents += cents;
+        });
+        totalEl.textContent = formatCents(totalCents);
+
+        updateMonthTotal();
+      }
+
+      function updateMonthTotal() {
+        const now = new Date();
+
+        const monthName = now.toLocaleString('ru-RU', { month: 'long' });
+        monthLabel.textContent = 'Итого за ' + monthName + ' ' + now.getFullYear();
+
+        const sums = {};
+        CATEGORIES.forEach(function (cat) { sums[cat] = 0; });
+
+        let monthCents = 0;
+        expenses.forEach(function (item) {
+          const time = item.time instanceof Date ? item.time : new Date(item.time);
+          if (isNaN(time.getTime()) || !isSameMonth(time, now)) return;
+
+          const cents = toCents(item.amount);
+          if (cents === null) return;
+
+          const category = CATEGORIES.indexOf(item.category) !== -1 ? item.category : 'Другое';
+          sums[category] += cents;
+          monthCents += cents;
+        });
+
+        monthTotal.textContent = formatCents(monthCents);
+
+        categoryTotals.innerHTML = '';
+        CATEGORIES.forEach(function (cat) {
+          const row = document.createElement('div');
+          row.className = 'cat-total-row';
+
+          const dot = document.createElement('span');
+          dot.className = 'cat-dot ' + (CATEGORY_DOT[cat] || 'dot-other');
+
+          const name = document.createElement('span');
+          name.className = 'cat-total-name';
+          name.textContent = cat;
+
+          const value = document.createElement('span');
+          value.className = 'cat-total-value';
+          value.textContent = formatCents(sums[cat]);
+
+          row.appendChild(dot);
+          row.appendChild(name);
+          row.appendChild(value);
+          categoryTotals.appendChild(row);
+        });
+      }
+
+      function isSameMonth(date, reference) {
+        return date.getFullYear() === reference.getFullYear() &&
+          date.getMonth() === reference.getMonth();
+      }
+
+      // ---------- Действия ----------
+
+      let expenses = loadExpenses();
+
+      function addExpense() {
+        const cents = toCents(amountInput.value);
+        const comment = commentInput.value.trim();
+
+        if (cents === null || cents <= 0) {
+          amountInput.focus();
+          return;
+        }
+
+        const now = new Date();
+        const chosenDate = dateFromInput(dateInput.value, now) || now;
+        const category = CATEGORIES.indexOf(categoryInput.value) !== -1 ? categoryInput.value : 'Другое';
+
+        expenses.push({
+          amount: cents / 100,
+          comment: comment,
+          category: category,
+          time: chosenDate
+        });
+
+        persist();
+        amountInput.value = '';
+        commentInput.value = '';
+        amountInput.focus();
+        render();
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        addExpense();
+      });
+
+      // ---------- Старт ----------
+
+      // Дата по умолчанию — сегодня; поле можно изменить перед добавлением
+      dateInput.value = toDateInputValue(new Date());
+
+      if (expenses.length > 0) {
+        // Синхронизируем все хранилища при загрузке
+        persist();
+      } else if (String(window.location.hash || '').indexOf(HASH_PREFIX) === 0) {
+        // Убираем пустой хвост #data= из адреса
+        try {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        } catch (e) {
+          window.location.hash = '';
+        }
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
